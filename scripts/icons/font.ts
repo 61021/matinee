@@ -10,18 +10,32 @@ type IconStream = Readable & { metadata: { name: string, unicode: string[] } }
 
 function svgFont(map: IconMap, fontName: string): Promise<string> {
   const ligatures = new Map<string, string[]>()
-  for (const [name, icon] of Object.entries(map))
-    ligatures.set(icon, [...(ligatures.get(icon) ?? []), name])
+  for (const [name, icon] of Object.entries(map)) {
+    ligatures.set(icon, [
+      ...(ligatures.get(icon) ?? []),
+      name,
+    ])
+  }
 
   return new Promise((resolve, reject) => {
-    const font = new SVGIcons2SVGFontStream({ fontName, fontHeight: 1024, descent: 0, normalize: true })
+    const font = new SVGIcons2SVGFontStream({
+      fontName,
+      fontHeight: 1024,
+      descent: 0,
+      normalize: true,
+    })
     let svg = ''
     font.on('data', (chunk: Buffer | string) => svg += chunk.toString())
     font.on('end', () => resolve(svg))
     font.on('error', reject)
     for (const [icon, names] of ligatures) {
-      const glyph = Readable.from([readIcon(icon)]) as IconStream
-      glyph.metadata = { name: icon.replace(':', '-'), unicode: names }
+      const glyph = Readable.from([
+        readIcon(icon),
+      ]) as IconStream
+      glyph.metadata = {
+        name: icon.replace(':', '-'),
+        unicode: names,
+      }
       font.write(glyph)
     }
     font.end()

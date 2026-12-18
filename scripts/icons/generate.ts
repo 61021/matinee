@@ -25,19 +25,35 @@ function dataUri(svg: string): string {
 
 function groupByIcon(entries: [string, string][]): Map<string, string[]> {
   const groups = new Map<string, string[]>()
-  for (const [selector, icon] of entries)
-    groups.set(icon, [...(groups.get(icon) ?? []), selector])
+  for (const [selector, icon] of entries) {
+    groups.set(icon, [
+      ...(groups.get(icon) ?? []),
+      selector,
+    ])
+  }
   return groups
 }
 
 const legacy: [string, string][] = Object.entries(MATERIAL_ICONS).map(([name, icon]) => [`.material-icons.${name}`, icon])
 const mui: [string, string][] = Object.entries(MUI_ICONS).map(([name, icon]) => [`.MuiSvgIcon-root[data-testid='${name}Icon']`, icon])
 const overrides: [string, string][] = ICON_OVERRIDES.map(({ selector, icon }) => [selector, icon])
-const all = [...legacy, ...mui, ...overrides]
+const all = [
+  ...legacy,
+  ...mui,
+  ...overrides,
+]
 
-const ligatures = { ...MATERIAL_ICONS, ...PLUGIN_ICONS }
-const icons = [...new Set(all.map(([, icon]) => icon))].sort()
-const missing = missingIcons([...icons, ...Object.values(ligatures)])
+const ligatures = {
+  ...MATERIAL_ICONS,
+  ...PLUGIN_ICONS,
+}
+const icons = [
+  ...new Set(all.map(([, icon]) => icon)),
+].sort()
+const missing = missingIcons([
+  ...icons,
+  ...Object.values(ligatures),
+])
 if (missing.length)
   throw new Error(`Unknown Phosphor icons: ${missing.join(', ')}`)
 
@@ -48,7 +64,9 @@ const css = [
   ...icons.map(icon => `  ${variable(icon)}: ${dataUri(readIcon(icon))};`),
   '}',
   '',
-  ...[...groupByIcon(all)].map(([icon, selectors]) => `${selectors.join(',\n')} {\n  --matinee-icon: var(${variable(icon)});\n}\n`),
+  ...[
+    ...groupByIcon(all),
+  ].map(([icon, selectors]) => `${selectors.join(',\n')} {\n  --matinee-icon: var(${variable(icon)});\n}\n`),
   `:is(${legacy.map(([s]) => s).join(', ')})::before {`,
   '  content: \'\';',
   '  display: block;',
